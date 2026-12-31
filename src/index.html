@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Link Launcher</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="auth-shell" id="authShell">
+      <section class="auth-card">
+        <p class="eyebrow">MY LINK LAUNCHER</p>
+        <h1 id="authTitle">เข้าสู่ระบบ</h1>
+        <p class="auth-notice">เมื่อใช้แอป ระบบจะบันทึกชื่อผู้ใช้ ลิงก์ที่บันทึก และประวัติการกดเปิดลิงก์ เพื่อแสดงในหน้าผู้ดูแลระบบ</p>
+        <form id="authForm">
+          <label id="usernameField" hidden>
+            ชื่อผู้ใช้
+            <input id="authUsername" type="text" maxlength="40" autocomplete="username" />
+          </label>
+          <label>
+            อีเมล
+            <input id="authEmail" type="email" autocomplete="email" required />
+          </label>
+          <label>
+            รหัสผ่าน
+            <input id="authPassword" type="password" minlength="8" autocomplete="current-password" required />
+          </label>
+          <p class="form-error" id="authStatus" role="status"></p>
+          <button class="save-button auth-submit" id="authSubmit" type="submit">เข้าสู่ระบบ</button>
+        </form>
+        <button class="text-button" id="toggleAuthMode" type="button">สร้างบัญชีใหม่</button>
+      </section>
+    </main>
+
+    <main class="app-shell" id="appShell" hidden>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">MY COLLECTION</p>
+          <h1>Link Launcher <small id="signedInUser"></small></h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="เปลี่ยนเป็นธีมสว่าง" title="เปลี่ยนธีม">
+            <span id="themeIcon" aria-hidden="true">☀</span>
+          </button>
+          <button class="secondary-button logout-button" id="signOut" type="button">ออกจากระบบ</button>
+          <button class="create-button" id="openModal" type="button">
+            <span>＋</span> สร้างรายการ
+          </button>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <label class="search">
+          <span>⌕</span>
+          <input id="search" type="search" placeholder="ค้นหา..." autocomplete="off" />
+        </label>
+        <span class="count" id="itemCount">0 รายการ</span>
+      </section>
+
+      <section class="grid" id="grid" aria-live="polite"></section>
+    </main>
+
+    <button class="roblox-settings-button" id="openRobloxSettings" type="button" title="ADMIN SYSTEM">
+      <span>⚙</span>
+      <span>ADMIN SYSTEM</span>
+    </button>
+
+    <div class="modal-backdrop" id="modalBackdrop" hidden>
+      <form class="modal" id="linkForm">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow" id="modalEyebrow">NEW LINK</p>
+            <h2 id="modalTitle">สร้างรายการ</h2>
+          </div>
+          <button class="icon-button" id="closeModal" type="button" aria-label="ปิด">×</button>
+        </div>
+
+        <input type="hidden" id="linkId" />
+        <label>
+          ชื่อ
+          <input id="linkName" type="text" maxlength="50" placeholder="เช่น Roblox" required />
+        </label>
+        <label>
+          ลิงก์
+          <input id="linkUrl" type="text" placeholder="https://example.com" required />
+        </label>
+        <p class="form-error" id="formError" role="alert"></p>
+
+        <div class="modal-actions">
+          <button class="secondary-button" id="cancelModal" type="button">ยกเลิก</button>
+          <button class="save-button" id="saveLinkButton" type="submit">บันทึก</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop" id="robloxSettingsBackdrop" hidden>
+      <form class="modal roblox-modal" id="robloxSettingsForm">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">ROBLOX SETTINGS</p>
+            <h2>ตั้งค่า Roblox</h2>
+          </div>
+          <button class="icon-button" id="closeRobloxSettings" type="button" aria-label="ปิด">×</button>
+        </div>
+
+        <div class="settings-grid">
+          <label>
+            FPS
+            <input id="robloxFps" type="number" min="30" max="360" step="1" />
+          </label>
+          <label>
+            คุณภาพกราฟิก (1-10)
+            <input id="robloxGraphics" type="number" min="1" max="10" step="1" />
+          </label>
+          <label>
+            ความกว้าง
+            <input id="robloxWidth" type="number" min="640" max="7680" step="1" />
+          </label>
+          <label>
+            ความสูง
+            <input id="robloxHeight" type="number" min="480" max="4320" step="1" />
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="robloxFullscreen" type="checkbox" />
+          <span>เปิดแบบเต็มจอ</span>
+        </label>
+
+        <p class="form-error" id="robloxSettingsStatus" role="status"></p>
+
+        <div class="modal-actions">
+          <button class="secondary-button" id="cancelRobloxSettings" type="button">ยกเลิก</button>
+          <button class="save-button" type="submit">บันทึกการตั้งค่า</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop" id="adminSystemBackdrop" hidden>
+      <section class="modal admin-modal">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">ADMIN SYSTEM</p>
+            <h2>ADMIN SYSTEM</h2>
+          </div>
+          <button class="icon-button" id="closeAdminSystem" type="button" aria-label="ปิด">×</button>
+        </div>
+        <p class="form-error" id="adminSystemStatus" role="status"></p>
+        <div class="admin-users" id="adminUsers"></div>
+        <section class="admin-user-detail" id="adminUserDetail" hidden></section>
+      </section>
+    </div>
+
+    <script src="./config.js"></script>
+    <script src="./cloud-client.js"></script>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

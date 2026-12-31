@@ -1,0 +1,49 @@
+{
+  "name": "my-link-launcher",
+  "version": "1.0.1",
+  "description": "A simple desktop launcher for game and app links",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:dir": "electron-builder --win --dir",
+    "release:win": "electron-builder --win --publish always"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
+  },
+  "build": {
+    "appId": "com.mylauncher.app",
+    "productName": "My Link Launcher",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "${productName}-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "rezied12",
+      "repo": "my-link-launcher"
+    }
+  },
+  "allowScripts": {
+    "electron@45.8.3": true
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}
