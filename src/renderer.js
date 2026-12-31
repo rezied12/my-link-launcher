@@ -1,6 +1,7 @@
 const cloud = window.cloudLauncher;
 const grid = document.querySelector("#grid");
 const itemCount = document.querySelector("#itemCount");
+const appStatus = document.querySelector("#appStatus");
 const search = document.querySelector("#search");
 const backdrop = document.querySelector("#modalBackdrop");
 const form = document.querySelector("#linkForm");
@@ -211,9 +212,14 @@ function render() {
     }
   }
 
-async function persistLinks() {
-  await cloud.saveLinks(links);
+async function persistLinks(nextLinks) {
+  const result = await cloud.saveLinks(nextLinks);
+  links = nextLinks;
   render();
+  appStatus.textContent = result.cleanupWarnings.length
+    ? `ลบรายการแล้ว แต่ลบไฟล์รูปปกเก่าไม่สำเร็จ: ${result.cleanupWarnings[0]}`
+    : "";
+  appStatus.hidden = !appStatus.textContent;
 }
 
 async function playLink(link) {
@@ -234,8 +240,7 @@ grid.addEventListener("click", async (event) => {
 
   try {
     if (event.target.closest(".delete")) {
-      links = links.filter((item) => item.id !== link.id);
-      await persistLinks();
+      await persistLinks(links.filter((item) => item.id !== link.id));
     } else if (event.target.closest(".edit")) {
       openModal(link);
     } else if (event.target.closest(".settings")) {
@@ -245,7 +250,8 @@ grid.addEventListener("click", async (event) => {
       await playLink(link);
     }
   } catch (error) {
-    formError.textContent = `ดำเนินการไม่สำเร็จ: ${error.message}`;
+    appStatus.textContent = `ดำเนินการไม่สำเร็จ: ${error.message}`;
+    appStatus.hidden = false;
   }
 });
 
@@ -287,10 +293,14 @@ form.addEventListener("submit", async (event) => {
   }
 
   try {
-    await cloud.saveLinks(updated);
+    const result = await cloud.saveLinks(updated);
     links = updated;
     render();
     closeModal();
+    appStatus.textContent = result.cleanupWarnings.length
+      ? `บันทึกลิงก์แล้ว แต่ลบไฟล์รูปปกเก่าไม่สำเร็จ: ${result.cleanupWarnings[0]}`
+      : "";
+    appStatus.hidden = !appStatus.textContent;
   } catch (error) {
     formError.textContent = `บันทึกไม่สำเร็จ: ${error.message}`;
   }
@@ -447,7 +457,7 @@ robloxSettingsForm.addEventListener("submit", async (event) => {
     const updatedLinks = links.map((link) => link.id === settingsLink.id
       ? { ...link, cover_url: updatedCoverUrl }
       : link);
-    await cloud.saveLinks(updatedLinks);
+    const saveResult = await cloud.saveLinks(updatedLinks);
     links = updatedLinks;
     coverSaved = true;
     if (!robloxSettingsBackdrop.hidden && activeSettingsLink?.id === settingsLink.id) {
@@ -465,6 +475,10 @@ robloxSettingsForm.addEventListener("submit", async (event) => {
     selectedCoverFile = null;
     coverRemoved = false;
     closeRobloxSettings();
+    appStatus.textContent = saveResult.cleanupWarnings.length
+      ? `บันทึกรูปปกแล้ว แต่ลบไฟล์รูปเก่าไม่สำเร็จ: ${saveResult.cleanupWarnings[0]}`
+      : "";
+    appStatus.hidden = !appStatus.textContent;
   } catch (error) {
     if (uploadedCover && !coverSaved) {
       try {

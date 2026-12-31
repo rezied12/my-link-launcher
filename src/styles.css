@@ -253,6 +253,12 @@ h2 { font-size: 24px; }
 
 .count { color: #777b89; font-size: 13px; }
 
+.app-status {
+  margin: 0 0 12px;
+  color: #ff7d7d;
+  font-size: 12px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;

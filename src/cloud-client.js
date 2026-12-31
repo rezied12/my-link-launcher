@@ -129,13 +129,7 @@
     const current = await loadLinks();
     const nextIds = new Set(links.map((link) => link.id));
     const removed = current.filter((link) => !nextIds.has(link.id));
-
-    for (const link of removed) {
-      await request(`/rest/v1/user_links?id=eq.${encodeURIComponent(link.id)}`, {
-        method: "DELETE",
-      });
-      if (link.cover_url) await deleteCover(link.cover_url);
-    }
+    const cleanupWarnings = [];
 
     if (links.length) {
       const upsert = (includeCover) => request("/rest/v1/user_links?on_conflict=id", {
@@ -164,14 +158,41 @@
           throw new Error("Supabase ยืนยันการบันทึกลิงก์ไม่ครบ");
         }
       }
+    }
 
-      for (const link of links) {
-        const oldLink = current.find((item) => item.id === link.id);
-        if (coverStorageReady && oldLink?.cover_url && oldLink.cover_url !== link.cover_url) {
-          await deleteCover(oldLink.cover_url);
+    for (const link of removed) {
+      await request(`/rest/v1/user_links?id=eq.${encodeURIComponent(link.id)}`, {
+        method: "DELETE",
+      });
+      if (link.cover_url) {
+        try {
+          await deleteCover(link.cover_url);
+        } catch (error) {
+          cleanupWarnings.push(error.message);
         }
       }
     }
+
+    for (const link of links) {
+      const oldLink = current.find((item) => item.id === link.id);
+      if (coverStorageReady && oldLink?.cover_url && oldLink.cover_url !== link.cover_url) {
+        try {
+          await deleteCover(oldLink.cover_url);
+        } catch (error) {
+          cleanupWarnings.push(error.message);
+        }
+      }
+    }
+
+    const savedLinks = await loadLinks();
+    if (savedLinks.length !== links.length || links.some((link) => {
+      const saved = savedLinks.find((item) => item.id === link.id);
+      return !saved || saved.name !== link.name || saved.url !== link.url || (saved.cover_url || null) !== (link.cover_url || null);
+    })) {
+      throw new Error("Supabase ยืนยันข้อมูลลิงก์ที่บันทึกไม่ตรงกัน");
+    }
+
+    return { cleanupWarnings };
   }
 
   function encodeStoragePath(path) {
