@@ -1,4 +1,4 @@
-# My Link Launcher
+# MANKEAW LAUNCHER
 
 Desktop launcher for website and game links, with Supabase accounts, per-user
 link storage, launch history, and an admin user/ban screen.

@@ -1,6 +1,6 @@
 {
   "name": "my-link-launcher",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "A simple desktop launcher for game and app links",
   "main": "src/main.js",
   "scripts": {
@@ -20,7 +20,7 @@
   },
   "build": {
     "appId": "com.mylauncher.app",
-    "productName": "My Link Launcher",
+    "productName": "MANKEAW LAUNCHER",
     "directories": {
       "output": "dist"
     },

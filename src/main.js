@@ -12,7 +12,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 560,
     backgroundColor: "#0b0d12",
-    title: "My Link Launcher",
+    title: "MANKEAW LAUNCHER",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -130,7 +130,7 @@ app.whenReady().then(() => {
         defaultId: 0,
         cancelId: 1,
         title: "มีอัปเดตพร้อมติดตั้ง",
-        message: "ดาวน์โหลดอัปเดต My Link Launcher เรียบร้อยแล้ว",
+        message: "ดาวน์โหลดอัปเดต MANKEAW LAUNCHER เรียบร้อยแล้ว",
         detail: "เลือกติดตั้งทันที หรือปิดแอปภายหลังเพื่อให้อัปเดตติดตั้งอัตโนมัติ",
       });
 
