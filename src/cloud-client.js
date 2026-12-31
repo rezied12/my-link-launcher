@@ -2,6 +2,7 @@
   const config = window.LAUNCHER_SUPABASE_CONFIG || {};
   let session = null;
   let user = null;
+  let coverStorageReady = false;
 
   function isConfigured() {
     return Boolean(config.url && config.anonKey);
@@ -56,6 +57,7 @@
     if (!response.ok) {
       const error = new Error(result?.message || result?.msg || result?.hint || `Server error (${response.status})`);
       error.status = response.status;
+      error.code = result?.code;
       throw error;
     }
 
@@ -107,7 +109,19 @@
   }
 
   async function loadLinks() {
-    return request("/rest/v1/user_links?select=id,name,url,created_at&order=created_at.desc");
+    try {
+      const links = await request("/rest/v1/user_links?select=id,name,url,cover_url,created_at&order=created_at.desc");
+      coverStorageReady = true;
+      return links;
+    } catch (error) {
+      if (error.code !== "PGRST204" && error.code !== "42703" && !error.message.includes("cover_url")) {
+        throw error;
+      }
+
+      coverStorageReady = false;
+      const links = await request("/rest/v1/user_links?select=id,name,url,created_at&order=created_at.desc");
+      return links.map((link) => ({ ...link, cover_url: null }));
+    }
   }
 
   async function saveLinks(links) {
@@ -119,15 +133,95 @@
       await request(`/rest/v1/user_links?id=eq.${encodeURIComponent(link.id)}`, {
         method: "DELETE",
       });
+      if (link.cover_url) await deleteCover(link.cover_url);
     }
 
     if (links.length) {
-      await request("/rest/v1/user_links?on_conflict=id", {
+      const upsert = (includeCover) => request("/rest/v1/user_links?on_conflict=id", {
         method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(links.map(({ id, name, url }) => ({ id, name, url }))),
+        body: JSON.stringify(links.map(({ id, name, url, cover_url }) => ({
+          id,
+          name,
+          url,
+          ...(includeCover ? { cover_url: cover_url || null } : {}),
+        }))),
       });
+
+      try {
+        await upsert(coverStorageReady);
+      } catch (error) {
+        if (coverStorageReady || (error.code !== "PGRST204" && error.code !== "42703" && !error.message.includes("cover_url"))) {
+          throw error;
+        }
+        await upsert(false);
+      }
+
+      for (const link of links) {
+        const oldLink = current.find((item) => item.id === link.id);
+        if (coverStorageReady && oldLink?.cover_url && oldLink.cover_url !== link.cover_url) {
+          await deleteCover(oldLink.cover_url);
+        }
+      }
     }
+  }
+
+  function encodeStoragePath(path) {
+    return path.split("/").map(encodeURIComponent).join("/");
+  }
+
+  function getCoverObjectPath(url) {
+    try {
+      const parsed = new URL(url);
+      const base = new URL(config.url);
+      const prefix = "/storage/v1/object/public/link-covers/";
+      if (parsed.origin !== base.origin || !parsed.pathname.startsWith(prefix)) return null;
+      return parsed.pathname.slice(prefix.length).split("/").map(decodeURIComponent).join("/");
+    } catch {
+      return null;
+    }
+  }
+
+  async function uploadCover(linkId, file) {
+    if (!user?.id) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+    if (!coverStorageReady) {
+      throw new Error("ต้องอัปเดต schema ใน Supabase ก่อนใช้งานรูปปก");
+    }
+    const extensionByType = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+      "image/gif": "gif",
+    };
+    const extension = extensionByType[file.type];
+    if (!extension) throw new Error("รองรับเฉพาะไฟล์ PNG, JPG, WEBP และ GIF");
+    if (file.size > 5 * 1024 * 1024) throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
+
+    const path = `${user.id}/${linkId}/${crypto.randomUUID()}.${extension}`;
+    await request(`/storage/v1/object/link-covers/${encodeStoragePath(path)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type,
+        "x-upsert": "true",
+      },
+      body: file,
+    });
+
+    const publicUrl = new URL(
+      `/storage/v1/object/public/link-covers/${encodeStoragePath(path)}`,
+      config.url,
+    ).toString();
+    return { path, url: publicUrl };
+  }
+
+  async function deleteCover(urlOrPath) {
+    const path = urlOrPath.startsWith("http")
+      ? getCoverObjectPath(urlOrPath)
+      : urlOrPath;
+    if (!path || !user?.id || !path.startsWith(`${user.id}/`)) return;
+    await request(`/storage/v1/object/link-covers/${encodeStoragePath(path)}`, {
+      method: "DELETE",
+    });
   }
 
   async function logLaunch(link) {
@@ -172,6 +266,8 @@
     profile,
     loadLinks,
     saveLinks,
+    uploadCover,
+    deleteCover,
     logLaunch,
     adminListUsers,
     setBanned,

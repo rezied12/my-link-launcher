@@ -11,8 +11,11 @@ create table if not exists public.user_links (
   user_id uuid not null references public.profiles(id) on delete cascade default auth.uid(),
   name text not null,
   url text not null,
+  cover_url text,
   created_at timestamptz not null default now()
 );
+
+alter table public.user_links add column if not exists cover_url text;
 
 create table if not exists public.usage_logs (
   id bigint generated always as identity primary key,
@@ -141,7 +144,11 @@ begin
       'banned', p.banned_at is not null,
       'created_at', p.created_at,
       'links', coalesce((
-        select jsonb_agg(jsonb_build_object('name', l.name, 'url', l.url) order by l.created_at desc)
+        select jsonb_agg(jsonb_build_object(
+          'name', l.name,
+          'url', l.url,
+          'cover_url', l.cover_url
+        ) order by l.created_at desc)
         from public.user_links l where l.user_id = p.id
       ), '[]'::jsonb),
       'history', coalesce((
@@ -192,3 +199,44 @@ revoke all on function public.admin_set_ban(uuid, boolean) from public, anon;
 revoke all on function public.create_profile_for_new_user() from public, anon, authenticated;
 grant select, insert, update, delete on public.user_links to authenticated;
 grant insert on public.usage_logs to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'link-covers',
+  'link-covers',
+  true,
+  5242880,
+  array['image/png', 'image/jpeg', 'image/webp', 'image/gif']::text[]
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "users upload their own link covers" on storage.objects;
+create policy "users upload their own link covers"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'link-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "users update their own link covers" on storage.objects;
+create policy "users update their own link covers"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'link-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'link-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "users delete their own link covers" on storage.objects;
+create policy "users delete their own link covers"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'link-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

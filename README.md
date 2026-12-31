@@ -21,9 +21,15 @@ link storage, launch history, and an admin user/ban screen.
    ```
 
 The app records account usernames, saved link names and URLs, and the time/name/URL
-of each link opened. Users can access only their own records; admins can inspect
-user records and ban/unban accounts. Bans are enforced by Supabase row-level
-security and the app's account check.
+of each link opened. Cover images selected by users are uploaded to the public
+Supabase Storage bucket, with a 5 MB limit and PNG/JPG/WEBP/GIF content types.
+Users can access only their own records; admins can inspect user records and
+ban/unban accounts. Bans are enforced by Supabase row-level security and the
+app's account check.
+
+If the database schema was already installed, run the updated
+`supabase/schema.sql` again to add the cover-image column, bucket, and storage
+policies before using cover uploads.
 
 ## Run
 
@@ -47,7 +53,7 @@ release automatically, and offers to restart to install it. If the user chooses
 Later, the downloaded update installs when the app is next closed.
 
 To publish an update, increment `version` in `package.json` (and synchronize the
-lockfile), then push a matching version tag such as `v1.0.1`. The
+lockfile), then push a matching version tag such as `v1.0.2`. The
 `.github/workflows/release.yml` workflow builds the NSIS installer and publishes
 the release assets and `latest.yml` used by the updater. The repository must stay
 public for the app's unauthenticated updater to download releases.

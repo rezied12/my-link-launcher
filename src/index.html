@@ -122,6 +122,15 @@
           </label>
         </div>
 
+        <label class="cover-file-label">
+          รูปภาพปก (PNG, JPG, WEBP หรือ GIF · ไม่เกิน 5 MB)
+          <input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+        </label>
+        <div class="cover-preview-row">
+          <img id="coverPreview" class="cover-preview" alt="ตัวอย่างรูปภาพปก" hidden />
+          <button class="secondary-button" id="removeCover" type="button" hidden>นำรูปปกออก</button>
+        </div>
+
         <label class="check-row">
           <input id="robloxFullscreen" type="checkbox" />
           <span>เปิดแบบเต็มจอ</span>

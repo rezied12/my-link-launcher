@@ -1,6 +1,6 @@
 {
   "name": "my-link-launcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A simple desktop launcher for game and app links",
   "main": "src/main.js",
   "scripts": {
@@ -37,7 +37,8 @@
     "publish": {
       "provider": "github",
       "owner": "rezied12",
-      "repo": "my-link-launcher"
+      "repo": "my-link-launcher",
+      "releaseType": "release"
     }
   },
   "allowScripts": {

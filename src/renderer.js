@@ -18,6 +18,9 @@ const robloxWidth = document.querySelector("#robloxWidth");
 const robloxHeight = document.querySelector("#robloxHeight");
 const robloxFullscreen = document.querySelector("#robloxFullscreen");
 const robloxSettingsStatus = document.querySelector("#robloxSettingsStatus");
+const coverFile = document.querySelector("#coverFile");
+const coverPreview = document.querySelector("#coverPreview");
+const removeCover = document.querySelector("#removeCover");
 const authShell = document.querySelector("#authShell");
 const appShell = document.querySelector("#appShell");
 const authForm = document.querySelector("#authForm");
@@ -41,6 +44,10 @@ let currentProfile = null;
 let users = [];
 let selectedUserId = null;
 let isSignUp = false;
+let activeSettingsLink = null;
+let selectedCoverFile = null;
+let coverRemoved = false;
+let coverPreviewObjectUrl = null;
 const colors = ["#7357f5", "#2b91e3", "#29a69a", "#d66a45", "#9b62d0", "#be9b35"];
 
 function setTheme(theme) {
@@ -120,12 +127,28 @@ function closeModal() {
   formError.textContent = "";
 }
 
-function openRobloxSettings(settings) {
+function setCoverPreview(source, canRemove = false) {
+  if (coverPreviewObjectUrl) {
+    URL.revokeObjectURL(coverPreviewObjectUrl);
+    coverPreviewObjectUrl = null;
+  }
+  coverPreview.hidden = !source;
+  coverPreview.src = source || "";
+  removeCover.hidden = !canRemove;
+}
+
+function openRobloxSettings(settings, link) {
+  activeSettingsLink = link;
+  selectedCoverFile = null;
+  coverRemoved = false;
+  coverFile.value = "";
   robloxFps.value = settings.fps;
   robloxGraphics.value = settings.graphics;
   robloxWidth.value = settings.resolutionWidth;
   robloxHeight.value = settings.resolutionHeight;
   robloxFullscreen.checked = settings.fullscreen;
+  const existingCover = safeCoverUrl(link.cover_url) ? link.cover_url : "";
+  setCoverPreview(existingCover, Boolean(existingCover));
   robloxSettingsStatus.textContent = "";
   robloxSettingsBackdrop.hidden = false;
   robloxFps.focus();
@@ -134,6 +157,10 @@ function openRobloxSettings(settings) {
 function closeRobloxSettings() {
   robloxSettingsBackdrop.hidden = true;
   robloxSettingsStatus.textContent = "";
+  setCoverPreview("");
+  activeSettingsLink = null;
+  selectedCoverFile = null;
+  coverRemoved = false;
 }
 
 function render() {
@@ -155,7 +182,11 @@ function render() {
   grid.innerHTML = visible.map((link, index) => `
     <article class="card" data-id="${escapeHtml(link.id)}">
       <button class="card-launch" type="button" aria-label="เปิด ${escapeHtml(link.name)}">
-        <span class="icon" style="--card-color:${colors[index % colors.length]}">${escapeHtml(link.name.charAt(0).toUpperCase())}</span>
+        <span class="card-art">
+          ${safeCoverUrl(link.cover_url)
+    ? `<img class="cover-image" src="${escapeHtml(link.cover_url)}" alt="" />`
+    : `<span class="icon" style="--card-color:${colors[index % colors.length]}">${escapeHtml(link.name.charAt(0).toUpperCase())}</span>`}
+        </span>
         <span class="card-name">${escapeHtml(link.name)}</span>
       </button>
       <div class="card-actions">
@@ -167,6 +198,18 @@ function render() {
     </article>
   `).join("");
 }
+
+  function safeCoverUrl(value) {
+    if (!value) return false;
+    try {
+      const cover = new URL(value);
+      const supabase = new URL(window.LAUNCHER_SUPABASE_CONFIG.url);
+      return cover.origin === supabase.origin
+        && cover.pathname.startsWith("/storage/v1/object/public/link-covers/");
+    } catch {
+      return false;
+    }
+  }
 
 async function persistLinks() {
   await cloud.saveLinks(links);
@@ -197,7 +240,7 @@ grid.addEventListener("click", async (event) => {
       openModal(link);
     } else if (event.target.closest(".settings")) {
       const current = await window.launcher.loadRobloxSettings();
-      openRobloxSettings(current.settings);
+      openRobloxSettings(current.settings, link);
     } else if (event.target.closest(".play") || event.target.closest(".card-launch")) {
       await playLink(link);
     }
@@ -330,10 +373,89 @@ document.querySelector("#robloxSettingsBackdrop").addEventListener("click", (eve
 });
 document.querySelector("#closeRobloxSettings").addEventListener("click", closeRobloxSettings);
 document.querySelector("#cancelRobloxSettings").addEventListener("click", closeRobloxSettings);
+
+coverFile.addEventListener("change", async () => {
+  const file = coverFile.files?.[0];
+  if (!file) return;
+
+  const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+  if (!allowedTypes.has(file.type)) {
+    coverFile.value = "";
+    robloxSettingsStatus.textContent = "เลือกได้เฉพาะไฟล์ภาพ PNG, JPG, WEBP หรือ GIF";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    coverFile.value = "";
+    robloxSettingsStatus.textContent = "รูปภาพต้องมีขนาดไม่เกิน 5 MB";
+    return;
+  }
+
+  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const isPng = signature[0] === 0x89 && signature[1] === 0x50
+    && signature[2] === 0x4e && signature[3] === 0x47;
+  const isJpeg = signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
+  const isGif = String.fromCharCode(...signature.slice(0, 6)).match(/^GIF8[79]a$/);
+  const isWebp = String.fromCharCode(...signature.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...signature.slice(8, 12)) === "WEBP";
+  const matchesType = (file.type === "image/png" && isPng)
+    || (file.type === "image/jpeg" && isJpeg)
+    || (file.type === "image/gif" && isGif)
+    || (file.type === "image/webp" && isWebp);
+
+  if (!matchesType) {
+    coverFile.value = "";
+    robloxSettingsStatus.textContent = "ไฟล์นี้ไม่ใช่ภาพชนิดที่รองรับ";
+    return;
+  }
+
+  selectedCoverFile = file;
+  coverRemoved = false;
+  setCoverPreview(URL.createObjectURL(file), true);
+  robloxSettingsStatus.textContent = "";
+});
+
+removeCover.addEventListener("click", () => {
+  selectedCoverFile = null;
+  coverRemoved = true;
+  coverFile.value = "";
+  setCoverPreview("");
+  robloxSettingsStatus.textContent = "รูปปกจะถูกนำออกเมื่อบันทึก";
+});
+
 robloxSettingsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const settingsLink = activeSettingsLink;
+  if (!settingsLink) {
+    robloxSettingsStatus.textContent = "ไม่พบรายการที่ต้องการตั้งค่า";
+    return;
+  }
+
   robloxSettingsStatus.textContent = "กำลังบันทึก...";
+  const saveButton = robloxSettingsForm.querySelector('button[type="submit"]');
+  saveButton.disabled = true;
+  let uploadedCover = null;
+  let coverSaved = false;
   try {
+    let updatedCoverUrl = settingsLink.cover_url || null;
+    if (selectedCoverFile) {
+      uploadedCover = await cloud.uploadCover(settingsLink.id, selectedCoverFile);
+      updatedCoverUrl = uploadedCover.url;
+    } else if (coverRemoved) {
+      updatedCoverUrl = null;
+    }
+
+    const updatedLinks = links.map((link) => link.id === settingsLink.id
+      ? { ...link, cover_url: updatedCoverUrl }
+      : link);
+    await cloud.saveLinks(updatedLinks);
+    links = updatedLinks;
+    coverSaved = true;
+    const updatedLink = links.find((link) => link.id === settingsLink.id);
+    if (!robloxSettingsBackdrop.hidden && activeSettingsLink?.id === settingsLink.id) {
+      activeSettingsLink = updatedLink;
+    }
+    render();
+
     const result = await window.launcher.saveRobloxSettings({
       fps: Number(robloxFps.value),
       graphics: Number(robloxGraphics.value),
@@ -341,11 +463,27 @@ robloxSettingsForm.addEventListener("submit", async (event) => {
       resolutionHeight: Number(robloxHeight.value),
       fullscreen: robloxFullscreen.checked,
     });
-    robloxSettingsStatus.textContent = result.appliedVersions
-      ? `บันทึกและส่งผลไปยัง Roblox ${result.appliedVersions} เวอร์ชันแล้ว`
-      : "บันทึกไว้แล้ว แต่ไม่พบ Roblox Player บนเครื่อง";
+    const coverStatus = selectedCoverFile || coverRemoved ? "บันทึกรูปปกแล้ว · " : "";
+    robloxSettingsStatus.textContent = `${coverStatus}${result.appliedVersions
+      ? `บันทึกการตั้งค่าไปยัง Roblox ${result.appliedVersions} เวอร์ชันแล้ว`
+      : "บันทึกการตั้งค่าแล้ว แต่ไม่พบ Roblox Player บนเครื่อง"}`;
+    selectedCoverFile = null;
+    coverRemoved = false;
+    if (!robloxSettingsBackdrop.hidden && activeSettingsLink?.id === settingsLink.id) {
+      const savedCover = safeCoverUrl(updatedLink?.cover_url) ? updatedLink.cover_url : "";
+      setCoverPreview(savedCover, Boolean(savedCover));
+    }
   } catch (error) {
+    if (uploadedCover && !coverSaved) {
+      try {
+        await cloud.deleteCover(uploadedCover.path);
+      } catch (cleanupError) {
+        console.error("Could not remove unused uploaded cover:", cleanupError);
+      }
+    }
     robloxSettingsStatus.textContent = `บันทึกไม่สำเร็จ: ${error.message}`;
+  } finally {
+    saveButton.disabled = false;
   }
 });
 
