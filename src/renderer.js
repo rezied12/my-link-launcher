@@ -450,29 +450,21 @@ robloxSettingsForm.addEventListener("submit", async (event) => {
     await cloud.saveLinks(updatedLinks);
     links = updatedLinks;
     coverSaved = true;
-    const updatedLink = links.find((link) => link.id === settingsLink.id);
     if (!robloxSettingsBackdrop.hidden && activeSettingsLink?.id === settingsLink.id) {
-      activeSettingsLink = updatedLink;
+      activeSettingsLink = links.find((link) => link.id === settingsLink.id);
     }
     render();
 
-    const result = await window.launcher.saveRobloxSettings({
+    await window.launcher.saveRobloxSettings({
       fps: Number(robloxFps.value),
       graphics: Number(robloxGraphics.value),
       resolutionWidth: Number(robloxWidth.value),
       resolutionHeight: Number(robloxHeight.value),
       fullscreen: robloxFullscreen.checked,
     });
-    const coverStatus = selectedCoverFile || coverRemoved ? "บันทึกรูปปกแล้ว · " : "";
-    robloxSettingsStatus.textContent = `${coverStatus}${result.appliedVersions
-      ? `บันทึกการตั้งค่าไปยัง Roblox ${result.appliedVersions} เวอร์ชันแล้ว`
-      : "บันทึกการตั้งค่าแล้ว แต่ไม่พบ Roblox Player บนเครื่อง"}`;
     selectedCoverFile = null;
     coverRemoved = false;
-    if (!robloxSettingsBackdrop.hidden && activeSettingsLink?.id === settingsLink.id) {
-      const savedCover = safeCoverUrl(updatedLink?.cover_url) ? updatedLink.cover_url : "";
-      setCoverPreview(savedCover, Boolean(savedCover));
-    }
+    closeRobloxSettings();
   } catch (error) {
     if (uploadedCover && !coverSaved) {
       try {

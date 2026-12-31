@@ -1,6 +1,6 @@
 {
   "name": "my-link-launcher",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A simple desktop launcher for game and app links",
   "main": "src/main.js",
   "scripts": {

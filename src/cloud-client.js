@@ -125,6 +125,7 @@
   }
 
   async function saveLinks(links) {
+    if (!user?.id) throw new Error("กรุณาเข้าสู่ระบบใหม่");
     const current = await loadLinks();
     const nextIds = new Set(links.map((link) => link.id));
     const removed = current.filter((link) => !nextIds.has(link.id));
@@ -139,9 +140,10 @@
     if (links.length) {
       const upsert = (includeCover) => request("/rest/v1/user_links?on_conflict=id", {
         method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
         body: JSON.stringify(links.map(({ id, name, url, cover_url }) => ({
           id,
+          user_id: user.id,
           name,
           url,
           ...(includeCover ? { cover_url: cover_url || null } : {}),
@@ -149,12 +151,18 @@
       });
 
       try {
-        await upsert(coverStorageReady);
+        const saved = await upsert(coverStorageReady);
+        if (!Array.isArray(saved) || saved.length !== links.length) {
+          throw new Error("Supabase ยืนยันการบันทึกลิงก์ไม่ครบ");
+        }
       } catch (error) {
         if (coverStorageReady || (error.code !== "PGRST204" && error.code !== "42703" && !error.message.includes("cover_url"))) {
           throw error;
         }
-        await upsert(false);
+        const saved = await upsert(false);
+        if (!Array.isArray(saved) || saved.length !== links.length) {
+          throw new Error("Supabase ยืนยันการบันทึกลิงก์ไม่ครบ");
+        }
       }
 
       for (const link of links) {
