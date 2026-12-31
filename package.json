@@ -1,6 +1,6 @@
 {
   "name": "my-link-launcher",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A simple desktop launcher for game and app links",
   "main": "src/main.js",
   "scripts": {
@@ -25,6 +25,7 @@
       "output": "dist"
     },
     "win": {
+      "icon": "assets/app-icon.ico",
       "target": [
         "nsis"
       ],
