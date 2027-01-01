@@ -224,11 +224,19 @@ async function persistLinks(nextLinks) {
 
 async function playLink(link) {
   try {
-    await cloud.logLaunch(link);
     const result = await window.launcher.openLink(link.url);
     if (!result.ok) throw new Error(result.message || "เปิดลิงก์ไม่สำเร็จ");
+    try {
+      await cloud.logLaunch(link);
+      appStatus.hidden = true;
+      appStatus.textContent = "";
+    } catch (error) {
+      appStatus.textContent = `เปิดลิงก์แล้ว แต่บันทึกประวัติไม่สำเร็จ: ${error.message}`;
+      appStatus.hidden = false;
+    }
   } catch (error) {
-    formError.textContent = `เปิดลิงก์ไม่สำเร็จ: ${error.message}`;
+    appStatus.textContent = `เปิดลิงก์ไม่สำเร็จ: ${error.message}`;
+    appStatus.hidden = false;
   }
 }
 

@@ -15,7 +15,7 @@ function getRobloxLaunchUri(value) {
     return { error: "ไม่พบ Place ID ในลิงก์ Roblox กรุณาใช้ลิงก์หน้าเกมที่มี /games/ID" };
   }
 
-  return { uri: `roblox://placeId=${placeId}` };
+  return { uri: `roblox://experiences/start?placeId=${placeId}` };
 }
 
 module.exports = { getRobloxLaunchUri };

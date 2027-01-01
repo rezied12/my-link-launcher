@@ -5,14 +5,14 @@ const { getRobloxLaunchUri } = require("../src/roblox-uri");
 test("converts a Roblox game URL into the requested Roblox URI", () => {
   assert.deepEqual(
     getRobloxLaunchUri("https://www.roblox.com/games/1818/example-game"),
-    { uri: "roblox://placeId=1818" },
+    { uri: "roblox://experiences/start?placeId=1818" },
   );
 });
 
 test("reads a placeId query parameter from Roblox links", () => {
   assert.deepEqual(
     getRobloxLaunchUri("https://www.roblox.com/games/start?placeId=12345"),
-    { uri: "roblox://placeId=12345" },
+    { uri: "roblox://experiences/start?placeId=12345" },
   );
 });
 
