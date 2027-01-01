@@ -1,0 +1,28 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { getRobloxLaunchUri } = require("../src/roblox-uri");
+
+test("converts a Roblox game URL into the requested Roblox URI", () => {
+  assert.deepEqual(
+    getRobloxLaunchUri("https://www.roblox.com/games/1818/example-game"),
+    { uri: "roblox://placeId=1818" },
+  );
+});
+
+test("reads a placeId query parameter from Roblox links", () => {
+  assert.deepEqual(
+    getRobloxLaunchUri("https://www.roblox.com/games/start?placeId=12345"),
+    { uri: "roblox://placeId=12345" },
+  );
+});
+
+test("rejects Roblox URLs without a place ID", () => {
+  assert.match(
+    getRobloxLaunchUri("https://www.roblox.com/home").error,
+    /ไม่พบ Place ID/,
+  );
+});
+
+test("does not convert URLs from non-Roblox hosts", () => {
+  assert.equal(getRobloxLaunchUri("https://roblox.com.attacker.example/games/1818"), null);
+});

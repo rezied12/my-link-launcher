@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { autoUpdater } = require("electron-updater");
+const { getRobloxLaunchUri } = require("./roblox-uri");
 
 let mainWindow;
 
@@ -103,6 +104,10 @@ ipcMain.handle("links:open", async (_event, url) => {
   } catch {
     return { ok: false, message: "ลิงก์ไม่ถูกต้อง" };
   }
+
+  const robloxLaunch = getRobloxLaunchUri(parsed.toString());
+  if (robloxLaunch?.error) return { ok: false, message: robloxLaunch.error };
+  if (robloxLaunch?.uri) parsed = new URL(robloxLaunch.uri);
 
   if (!["http:", "https:", "steam:", "discord:", "minecraft:", "roblox:"].includes(parsed.protocol)) {
     return { ok: false, message: "ไม่รองรับโปรโตคอลนี้" };

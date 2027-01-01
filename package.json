@@ -1,10 +1,11 @@
 {
   "name": "my-link-launcher",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "A simple desktop launcher for game and app links",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "build": "electron-builder --win",
     "build:dir": "electron-builder --win --dir",
     "release:win": "electron-builder --win --publish always"
