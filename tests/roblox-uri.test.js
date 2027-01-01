@@ -16,6 +16,13 @@ test("reads a placeId query parameter from Roblox links", () => {
   );
 });
 
+test("extracts place IDs from localized Roblox game URLs", () => {
+  assert.deepEqual(
+    getRobloxLaunchUri("https://www.roblox.com/th/games/92899621547178/"),
+    { uri: "roblox://experiences/start?placeId=92899621547178" },
+  );
+});
+
 test("rejects Roblox URLs without a place ID", () => {
   assert.match(
     getRobloxLaunchUri("https://www.roblox.com/home").error,
